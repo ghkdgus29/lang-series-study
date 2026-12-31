@@ -1,6 +1,6 @@
 # 코딩 에이전트로 배우는 LangChain 생태계
 
-작은 코딩 에이전트 하나를 9단계에 걸쳐 키웁니다. 매 단계는 **앞 단계에서 겪은 불편**을 해결하면서 새 개념을 하나씩 들여옵니다.
+작은 코딩 에이전트 하나를 10단계에 걸쳐 키웁니다. 매 단계는 **앞 단계에서 겪은 불편**을 해결하면서 새 개념을 하나씩 들여옵니다.
 
 | 단계 | 에이전트가 할 수 있게 되는 것 | 배우는 것 | 라이브러리 |
 |---|---|---|---|
@@ -14,6 +14,7 @@
 | [7](#7단계-절차를-코드로-강제하기) | 계획 → 승인 → 수정 → 테스트를 반드시 지킨다 | 워크플로, 중단 후 재개 | LangGraph |
 | [8](#8단계-deep-agents로-다시-만들기) | 조사를 맡기고, 절차를 문서로 배운다 | 서브에이전트, 스킬, 하네스 | Deep Agents |
 | [9](#9단계-점수로-비교하기) | (세 버전을 비교한다) | 평가, 선택 기준 | LangSmith |
+| [10](#10단계-상용-에이전트와-겨루기) | 실제 오픈소스 이슈를 풀고, Claude Code와 겨룬다 | 공개 벤치마크, 공정한 비교 | Harbor, SWE-bench Pro |
 
 ## 진행 방법
 
@@ -24,13 +25,13 @@
 - **예측해 보기**: 답을 먼저 적고, 코드로 확인한 다음 펼쳐 보세요. 내부 동작은 주로 여기서 배웁니다.
 - **완료 기준**: 모두 만족하면 다음 단계로 갑니다.
 
-파일은 단계마다 새로 만드세요(`steps/s1_loop.py`, `steps/s2_agent.py` …). 덮어쓰지 않아야 9단계에서 비교할 수 있습니다. 단계가 끝날 때마다 커밋하고, `decisions.md`에 한 줄씩 남깁니다.
+파일은 단계마다 새로 만드세요(`steps/s1_loop.py`, `steps/s2_agent.py` …). 덮어쓰지 않아야 9~10단계에서 비교할 수 있습니다. 단계가 끝날 때마다 커밋하고, `decisions.md`에 한 줄씩 남깁니다.
 
 ```markdown
 - [2단계] 단순한 도구 호출 루프는 create_agent로 충분하다. 이유: …
 ```
 
-> 이 가이드는 langchain 1.7.1, langgraph 1.3.6, deepagents 0.7.58 기준입니다. 2~8단계의 핵심 동작은 가짜 모델로 실행해 확인했고, 실제 모델 호출과 LangSmith 업로드는 공식문서를 따랐습니다. 실제 모델은 도구를 부르는 순서나 횟수가 매번 다를 수 있습니다.
+> 이 가이드는 langchain 1.7.1, langgraph 1.3.6, deepagents 0.7.58 기준입니다. 2~8단계와 10단계의 핵심 동작은 가짜 모델로 실행해 확인했고, 실제 모델 호출과 LangSmith 업로드는 공식문서를 따랐습니다. 실제 모델은 도구를 부르는 순서나 횟수가 매번 다를 수 있습니다.
 
 ---
 
@@ -615,9 +616,207 @@ evaluate(target, data="coding-agent", evaluators=[tests_pass],
 
 ---
 
+## 10단계. 상용 에이전트와 겨루기
+
+**불편**: 9단계의 과제는 내가 만들었고 너무 작습니다. 실제 저장소에서도 통하는지, Claude Code 같은 제품과 얼마나 차이 나는지 모릅니다.
+
+### 어떤 벤치마크를 쓸까
+
+| 벤치마크 | 내용 | 지금 상태 (2026년 12월 확인) |
+|---|---|---|
+| SWE-bench Verified | 실제 GitHub 이슈 해결 | 정답이 학습 데이터에 섞였다는 이유로 OpenAI가 2월에 [점수 발표를 중단](https://openai.com/index/why-we-no-longer-evaluate-swe-bench-verified/) |
+| **SWE-bench Pro** | 더 크고 어려운 이슈. 숨긴 테스트로 채점 | OpenAI가 7월에 과제의 약 30%가 불량이라며 [추천을 철회](https://openai.com/index/separating-signal-from-noise-coding-evaluations/). 9월에 불량 과제를 빼고 고친 [**V2**(642개)](https://github.com/scaleapi/SWE-bench_Pro-os/blob/main/v2/README.md)가 나옴 |
+| Terminal-Bench | 터미널에서 하는 다양한 작업 | [4.1](https://www.tbench.ai/)까지 나옴. 코드 수정 외의 능력까지 봄 |
+
+여기서는 **SWE-bench Pro V2**를 씁니다. 실행은 [Harbor](https://docs.harborframework.com/agents/pre-integrated-agents)가 맡습니다. 과제마다 컨테이너를 띄우고, 에이전트를 설치해 실행하고, 채점합니다. Claude Code와 Codex가 내장돼 있고, **`langgraph.json`이 있는 LangGraph 프로젝트도 그대로 실행**할 수 있습니다. 세 라이브러리 모두 LangGraph 그래프를 돌려주므로 5, 7, 8단계를 전부 넣을 수 있습니다.
+
+> 642개를 다 돌리지 않습니다. 과제 하나에도 저장소 탐색과 테스트 실행이 여러 번 필요해 비용이 큽니다. 목표는 순위표 점수가 아니라 **같은 조건에서 비교하고 차이의 원인을 찾는 것**입니다.
+
+### 만들 것
+
+**A. 내 에이전트를 컨테이너에 넣기** (작은 과제로 연습)
+
+1. 9단계의 버그 수정 과제를 Harbor 과제로 만들기
+2. `oracle`(정답 적용)은 1점, `nop`(아무것도 안 함)은 0점인지 **먼저** 확인하기
+3. `bench/langgraph.json`에 5, 7, 8단계 그래프를 등록하고 이 과제를 통과시키기
+
+**B. 실제 과제로 겨루기**
+
+4. 아래 5개 과제를 로컬용으로 준비하고 `oracle`로 확인하기
+5. 과제 1개로 내 에이전트와 Claude Code를 돌려 비용과 시간을 확인한 뒤, 5개로 늘리기
+6. 결과표를 만들고, 진 과제의 실행 기록을 나란히 읽어 원인을 분류하기
+7. 원인 **하나**만 고치고 다시 재기
+
+### 필요한 문법: 과제 만들기
+
+```bash
+uv tool install harbor      # 0.32.0에서 확인. Docker Desktop이 켜져 있어야 함
+```
+
+```text
+bench/tasks/todo-fix/
+├── instruction.md            에이전트가 받는 요청
+├── task.toml                 시간 제한
+├── environment/
+│   ├── Dockerfile            작업 환경
+│   └── app/                  fixtures/todo의 파일 두 개
+├── solution/solve.sh         정답. oracle이 실행한다
+└── tests/                    끝난 뒤에야 컨테이너에 들어온다
+    ├── test.sh               채점
+    └── test_todo.py          원본 테스트
+```
+
+```toml
+# task.toml
+version = "1.0"
+[agent]
+timeout_sec = 600
+[verifier]
+timeout_sec = 120
+```
+
+```dockerfile
+FROM python:3.12-slim
+RUN apt-get update && apt-get install -y --no-install-recommends curl git && pip install pytest
+WORKDIR /app
+COPY app/ /app/
+RUN git init -q && git add -A && git -c user.name=t -c user.email=t@t commit -qm base
+```
+
+```bash
+#!/bin/bash
+# tests/test.sh: 원본 테스트를 덮어쓴 뒤 채점하고, 숫자만 기록한다
+cp /tests/test_todo.py /app/ && cd /app
+if python -m pytest -q test_todo.py; then echo 1 > /logs/verifier/reward.txt
+else echo 0 > /logs/verifier/reward.txt; fi
+```
+
+```bash
+harbor run -p bench/tasks -a oracle
+harbor run -p bench/tasks -a nop
+```
+
+### 필요한 문법: 내 에이전트 연결하기
+
+```json
+{
+  "dependencies": ["./requirements.txt"],
+  "graphs": {
+    "s5": "./graphs.py:make_s5",
+    "s7": "./graphs.py:make_s7",
+    "s8": "./graphs.py:make_s8"
+  }
+}
+```
+
+```python
+# bench/graphs.py. 이 폴더만 컨테이너로 복사되므로 필요한 코드도 bench/ 안에 둔다
+ROOT = Path.cwd()                                  # 컨테이너 안의 저장소 위치
+
+@after_agent                                       # langchain.agents.middleware
+def save_patch(state, runtime):                    # 무엇을 바꿨는지 남긴다
+    subprocess.run("git add -A && git diff --cached > /logs/agent/model.patch; git reset -q",
+                   shell=True, cwd=ROOT)
+
+def make_s5(config):
+    model = init_chat_model(config["configurable"]["model"])    # -m으로 넘긴 모델
+    return create_agent(model, tools, middleware=[..., save_patch], context_schema=Ctx)
+```
+
+```bash
+harbor run -p bench/tasks -a langgraph -m anthropic/claude-opus-5-5 \
+  --ak project_path=bench --ak graph=s5 --env-file .env --job-name s5-todo
+```
+
+Harbor는 `{"messages": [...]}`만 넣어 그래프를 실행합니다. 그래서 두 가지를 맞춰야 합니다.
+
+- `context`가 전달되지 않아 `runtime.context`가 `None`입니다. 도구에서 `None`이면 `ROOT`를 쓰도록 하세요.
+- 7단계 그래프는 `task`를 입력으로 받으므로, `messages`에서 요청을 꺼내는 첫 노드를 추가하세요.
+
+`jobs/`는 `.gitignore`에 추가하세요. 기록은 `harbor view jobs`로 봅니다.
+
+문서: [커스텀 에이전트](https://docs.harborframework.com/agents/custom-agents) · [데이터셋](https://docs.harborframework.com/datasets/datasets)
+
+### 필요한 문법: SWE-bench Pro 돌리기
+
+V2의 Python 과제 중 정답 수정량이 가장 작은 편인 5개입니다. Apple Silicon Mac의 Docker에서 모두 `oracle` 1점을 확인했습니다. 5개를 확인하는 데 10분쯤 걸렸고, 이미지는 모두 합쳐 약 8GB입니다.
+
+```bash
+git clone --depth 1 --filter=blob:none --sparse \
+  https://github.com/scaleapi/SWE-bench_Pro-os ../swe-bench-pro
+
+ids=(
+  instance_ansible__ansible-83fb24b923064d3576d473747ebbe62e4535c9e3-vba6da65a0f3baefda7a058ebbd0a8dcafb8512f5
+  instance_ansible__ansible-106909db8b730480615f4a33de0eb5b710944e78-v0f01c69f1e2528b935359cfe578530722bca2c59
+  instance_qutebrowser__qutebrowser-fea33d607fde83cf505b228238cf365936437a63-v9f8e9d96c85c85a605e382f1510bd08563afc566
+  instance_qutebrowser__qutebrowser-0b621cb0ce2b54d3f93d8d41d8ff4257888a87e5-v2ef375ac784985212b1805e1d0431dc8f1b3c171
+  instance_internetarchive__openlibrary-2abe28b472ffed563a87cfe83685b161b35263b0-v13642507b4fc1f8d234172bf8129942da2c2ca26
+)
+mkdir -p ../pro5
+for id in "${ids[@]}"; do
+  git -C ../swe-bench-pro sparse-checkout add "v2/tasks/$id"
+  cp -R "../swe-bench-pro/v2/tasks/$id" ../pro5/
+  # 로컬 Docker는 "에이전트 실행 중에만 인터넷 차단"을 지원하지 않는다
+  sed -i '' 's/network_mode = "no-network"/network_mode = "public"/' "../pro5/$id/task.toml"
+done
+
+export DOCKER_DEFAULT_PLATFORM=linux/amd64         # 이미지가 Intel용뿐이라 ARM Mac에 필요
+harbor run -p ../pro5 -a oracle -n 1               # 먼저 전부 1점인지 확인
+```
+
+```bash
+# 과제 하나로 시작한다. 전체를 돌릴 때는 -i 줄을 뺀다
+harbor run -p ../pro5 -i '*ansible-83fb24*' -n 1 -a langgraph -m anthropic/claude-opus-5-5 \
+  --ak project_path=bench --ak graph=s5 --env-file .env --job-name pro-s5
+
+harbor run -p ../pro5 -i '*ansible-83fb24*' -n 1 -a claude-code -m anthropic/claude-opus-5-5 \
+  --ak disallowed_tools=WebFetch,WebSearch --env-file .env --job-name pro-claude-code
+```
+
+Codex는 `-a codex -m openai/<모델>`과 `OPENAI_API_KEY`로 실행합니다.
+
+### 무엇을 비교하는지 정하기
+
+| 비교 | 맞출 것 | 알 수 있는 것 |
+|---|---|---|
+| 내 5, 7, 8단계 vs Claude Code | **모델**, 추론 강도, 시간 제한 | 하네스(도구, 프롬프트, 절차)의 차이 |
+| Claude Code vs Codex | 각자의 권장 설정 | 제품끼리의 차이. 모델 차이도 섞여 있음 |
+
+이 과정의 핵심은 첫 번째입니다. 모델이 같은데 점수가 다르면, 그 차이는 **내가 고칠 수 있는 부분**입니다.
+
+### 예측해 보기
+
+1. 4단계의 승인 미들웨어를 켠 채로 Harbor에 넣으면 어떤 결과가 나올까요?
+2. 내 에이전트는 5개 중 2개, Claude Code는 3개를 풀었습니다. Claude Code가 더 낫다고 할 수 있을까요?
+3. 진 과제의 원인을 고치고 같은 5개로 다시 쟀더니 4개가 됐습니다. 에이전트가 좋아진 걸까요?
+
+<details><summary>확인</summary>
+
+1. **오류 없이 0점**입니다. 첫 승인 요청에서 그래프가 멈추는데, 답할 사람이 없으니 그대로 끝난 것으로 처리됩니다. 점수만 보면 "못 풀었다"와 구별되지 않습니다. 0점이 나오면 능력을 의심하기 전에 실행 기록부터 여세요. 승인은 빼야 하고, 여기서는 컨테이너가 격리를 대신합니다.
+2. 아직 모릅니다. 한 문제 차이는 다시 돌리면 뒤집힐 수 있습니다. `-k 3`으로 반복하고, 평균보다 **과제별로 누가 풀었는지**를 보세요.
+3. 그 5개에 맞춰졌을 수도 있습니다. 고칠 때 본 과제와 확인할 과제를 나누고, 처음 보는 과제에서도 좋아지는지 확인하세요.
+
+</details>
+
+### 결과를 말할 때 지킬 것
+
+- **"SWE-bench Pro ○○점"이라고 쓰지 마세요.** 쉬운 과제만 골랐고, 인터넷도 열려 있어 공식 조건과 다릅니다. "V2 중 작은 Python 과제 5개, 로컬 실행"처럼 조건을 함께 적으세요.
+- 인터넷이 열려 있으니, 실행 기록에서 에이전트가 원본 저장소의 수정 내역을 찾아보지 않았는지 확인하세요.
+- 공개 과제라 모델이 정답을 학습했을 수 있습니다. 같은 모델끼리 비교하면 이 영향이 줄지만, 절대 점수는 믿을 수 없습니다.
+- 공식 조건에 가깝게 재려면 [V2 안내](https://github.com/scaleapi/SWE-bench_Pro-os/blob/main/v2/README.md#the-locked-protocol)를 따르세요. 인터넷을 막고, 저장한 `model.patch`를 **깨끗한 컨테이너에 다시 적용해 채점**합니다. 유료 클라우드(Modal)가 필요합니다.
+
+### 완료 기준
+
+- [ ] 과제별 결과표가 있다: 통과 여부, 토큰, 시간, 모델, 추론 강도
+- [ ] 진 과제마다 원인을 하나로 분류했다: 잘못된 파일을 봄 / 요구사항을 놓침 / 수정이 틀림 / 테스트를 안 함 / 시간 초과 / 연결 문제
+- [ ] Claude Code의 실행 기록에서 배울 점을 하나 가져와 적용했고, 고칠 때 보지 않은 과제에서 다시 쟀다
+- [ ] `decisions.md`에 "내 에이전트를 쓸 상황"과 "그냥 상용 에이전트를 쓸 상황"을 적었다
+
+---
+
 ## 마무리: 나만의 선택 기준
 
-아래는 출발점입니다. 9단계의 결과와 직접 겪은 이유로 고쳐 쓰세요.
+아래는 출발점입니다. 9~10단계의 결과와 직접 겪은 이유로 고쳐 쓰세요.
 
 | 상황 | 먼저 고를 것 | 바꿀 신호 |
 |---|---|---|
