@@ -1,37 +1,63 @@
 # 코딩 에이전트로 배우는 LangChain 생태계
 
-작은 코딩 에이전트 하나를 10단계에 걸쳐 키웁니다. 매 단계는 **앞 단계에서 겪은 불편**을 해결하면서 새 개념을 하나씩 들여옵니다.
+작은 코딩 에이전트 하나를 10단계에 걸쳐 키웁니다. 핵심 부품은 **먼저 직접 구현하고, 그다음 라이브러리로 바꿔 끼웁니다.** 내부 동작은 만들면서, 문법은 바꿔 끼우면서 익힙니다.
 
-| 단계 | 에이전트가 할 수 있게 되는 것 | 배우는 것 | 라이브러리 |
+| 단계 | 에이전트가 할 수 있게 되는 것 | 직접 구현 | 바꿔 끼울 것 |
 |---|---|---|---|
-| [0](#0단계-준비) | (환경 준비) | 추적 켜기 | LangSmith |
-| [1](#1단계-프레임워크-없이-만들기) | 버그 하나를 고친다 | 에이전트 루프의 정체 | 모델 호출만 |
-| [2](#2단계-create_agent로-옮기기) | 같은 일을 더 적은 코드로 한다 | 도구, 컨텍스트 주입, 도구 에러 | LangChain |
-| [3](#3단계-대화형-cli) | 이어서 대화한다 | 체크포인터, 스트리밍 | LangChain |
-| [4](#4단계-승인-받고-실행하기) | 위험한 일은 물어보고 한다 | 미들웨어, 사람 승인 | LangChain |
-| [5](#5단계-긴-작업-버티기) | 긴 작업을 버틴다 | 컨텍스트 관리 | LangChain |
-| [6](#6단계-엔진-직접-조립하기) | (겉보기엔 그대로) | 그래프, reducer, 타임 트래블 | LangGraph |
-| [7](#7단계-절차를-코드로-강제하기) | 계획 → 승인 → 수정 → 테스트를 반드시 지킨다 | 워크플로, 중단 후 재개 | LangGraph |
-| [8](#8단계-deep-agents로-다시-만들기) | 조사를 맡기고, 절차를 문서로 배운다 | 서브에이전트, 스킬, 하네스 | Deep Agents |
-| [9](#9단계-점수로-비교하기) | (세 버전을 비교한다) | 평가, 선택 기준 | LangSmith |
-| [10](#10단계-상용-에이전트와-겨루기) | 실제 오픈소스 이슈를 풀고, Claude Code와 겨룬다 | 공개 벤치마크, 공정한 비교 | Harbor, SWE-bench Pro |
+| [0](#0단계-준비) | (환경 준비) | - | - |
+| [1](#1단계-에이전트-루프) | 버그 하나를 고친다 | 에이전트 루프 | LangChain `create_agent` |
+| [2](#2단계-도구-시스템) | 도구를 더 안전하게 쓴다 | `@tool`, 컨텍스트 주입 | LangChain `tool`, `ToolRuntime` |
+| [3](#3단계-대화형-cli) | 이어서 대화한다 | 대화 저장, 진행 상황 스트리밍 | `InMemorySaver`, `stream` |
+| [4](#4단계-승인-받고-실행하기) | 위험한 일은 물어보고 한다 | 미들웨어 | LangChain 미들웨어, 사람 승인 |
+| [5](#5단계-긴-작업-버티기) | 긴 작업을 버틴다 | 컨텍스트 정리 전략 두 가지 | 기본 제공 미들웨어 |
+| [6](#6단계-그래프-엔진) | (겉보기엔 그대로) | 미니 LangGraph | LangGraph `StateGraph` |
+| [7](#7단계-멈췄다가-이어서-하기) | 절차를 지키고, 죽어도 이어서 한다 | `interrupt`, 체크포인트 | LangGraph `interrupt`, `SqliteSaver` |
+| [8](#8단계-하네스) | 조사를 맡기고, 절차를 문서로 배운다 | 서브에이전트, 스킬 | Deep Agents |
+| [9](#9단계-점수로-비교하기) | (버전들을 비교한다) | 평가 실행기 | LangSmith `evaluate` |
+| [10](#10단계-상용-에이전트와-겨루기) | 실제 오픈소스 이슈를 풀고, Claude Code와 겨룬다 | - | Harbor, SWE-bench Pro |
 
 ## 진행 방법
 
-각 단계는 같은 구성입니다.
+각 단계는 세 부분입니다.
 
-- **만들 것**: 요구사항입니다. 정답 코드는 일부러 넣지 않았습니다.
-- **필요한 문법**: 막히지 않을 만큼의 조각과 공식문서 링크입니다. 링크는 **필요할 때만** 여세요.
-- **예측해 보기**: 답을 먼저 적고, 코드로 확인한 다음 펼쳐 보세요. 내부 동작은 주로 여기서 배웁니다.
-- **완료 기준**: 모두 만족하면 다음 단계로 갑니다.
+1. **직접 구현**: `mini/`에 만듭니다. 문서와 라이브러리 소스를 보지 않고 먼저 해 보세요. 막혀 본 만큼 다음이 잘 이해됩니다.
+2. **바꿔 끼우기**: `import`를 라이브러리로 바꿉니다. 에이전트 코드는 거의 그대로여야 합니다.
+3. **비교하기**: 질문의 답을 먼저 적고 확인한 뒤, 라이브러리 소스에서 내가 만든 부분을 찾아봅니다. **내 구현에 없는 것이 왜 있는지**가 가장 값진 부분입니다.
 
-파일은 단계마다 새로 만드세요(`steps/s1_loop.py`, `steps/s2_agent.py` …). 덮어쓰지 않아야 9~10단계에서 비교할 수 있습니다. 단계가 끝날 때마다 커밋하고, `decisions.md`에 한 줄씩 남깁니다.
+### 바꿔 끼울 수 있게 만드는 규칙
 
-```markdown
-- [2단계] 단순한 도구 호출 루프는 create_agent로 충분하다. 이유: …
+`mini`는 라이브러리와 **같은 이름과 인자**로 만듭니다. 그러면 교체는 한 줄입니다.
+
+```python
+from mini.agent import create_agent          # 직접 구현
+from langchain.agents import create_agent    # 라이브러리
 ```
 
-> 이 가이드는 langchain 1.7.1, langgraph 1.3.6, deepagents 0.7.58 기준입니다. 2~8단계와 10단계의 핵심 동작은 가짜 모델로 실행해 확인했고, 실제 모델 호출과 LangSmith 업로드는 공식문서를 따랐습니다. 실제 모델은 도구를 부르는 순서나 횟수가 매번 다를 수 있습니다.
+`checks/`에는 같은 테스트를 양쪽에 똑같이 돌리는 코드가 있습니다. 가짜 모델을 쓰므로 API 키와 비용이 필요 없습니다.
+
+```bash
+uv run python -m pytest checks -k mini       # 내 구현. 아직 안 만든 부분은 건너뛴다
+uv run python -m pytest checks -k real       # 라이브러리. 처음부터 모두 통과한다
+```
+
+테스트는 `mini`가 지켜야 할 동작의 명세이기도 합니다. 막히면 해당 단계의 테스트 파일을 읽으세요.
+
+### 직접 구현하지 않는 것
+
+모델 회사별 API 연결, 글자 단위 스트리밍, 추적 화면은 처음부터 라이브러리를 씁니다. 만들기 번거로운 데 비해 배울 원리가 적습니다. `mini`도 테스트를 통과하는 **가장 단순한 코드**면 충분합니다. 전체를 합쳐 200줄 안팎이면 됩니다.
+
+### 파일 정리
+
+```text
+mini/agent.py        1~4단계. 루프, 도구, 저장, 미들웨어
+mini/graph.py        6~7단계. 그래프 엔진, 체크포인트
+steps/s1_loop.py …   단계별 코딩 에이전트. 덮어쓰지 말고 새로 만들어 9~10단계에서 비교한다
+decisions.md         단계마다 한 줄씩: 무엇을 골랐고 왜 골랐나
+```
+
+단계가 끝날 때마다 커밋하세요. 공식문서 링크는 **바꿔 끼울 때** 여는 것이 좋습니다.
+
+> 이 가이드는 langchain 1.7.1, langgraph 1.3.6, deepagents 0.7.58 기준입니다. `checks/`는 참조 구현과 라이브러리 양쪽에서 통과하는 것을 확인했습니다. 그 밖의 핵심 동작은 가짜 모델로 실행해 확인했고, 실제 모델 호출과 LangSmith 업로드는 공식문서를 따랐습니다. 실제 모델은 도구를 부르는 순서나 횟수가 매번 다를 수 있습니다.
 
 ---
 
@@ -40,6 +66,8 @@
 ```bash
 uv init --bare --python 3.12
 uv add langchain langchain-anthropic langgraph langsmith deepagents langgraph-checkpoint-sqlite pytest
+mkdir -p mini steps && touch mini/__init__.py
+uv run python -m pytest checks               # 절반은 통과, 절반은 건너뛰면 준비 완료
 ```
 
 `.env`를 만듭니다. 이미 `.gitignore`에 들어 있습니다.
@@ -51,10 +79,10 @@ LANGSMITH_TRACING=true
 LANGSMITH_API_KEY=...
 ```
 
-다른 모델을 쓰려면 `MODEL`을 바꾸고 해당 패키지(예: `langchain-openai`)와 API 키를 추가하세요. 실행은 항상 이렇게 합니다.
+다른 모델을 쓰려면 `MODEL`을 바꾸고 해당 패키지(예: `langchain-openai`)와 API 키를 추가하세요. 에이전트는 항상 저장소 최상위에서 이렇게 실행합니다.
 
 ```bash
-uv run --env-file .env steps/s1_loop.py
+uv run --env-file .env python -m steps.s1_loop
 ```
 
 **연습 대상**은 `fixtures/todo/`입니다. 버그가 두 개 있고 테스트 두 개가 실패합니다. 원본은 건드리지 말고, 실행할 때마다 임시 폴더에 복사해서 쓰세요.
@@ -75,85 +103,107 @@ def make_workspace() -> Path:
 
 ---
 
-## 1단계. 프레임워크 없이 만들기
+## 1단계. 에이전트 루프
 
-에이전트는 "모델이 도구를 그만 부를 때까지 도는 루프"입니다. 직접 한 번 짜 보면 이후의 모든 추상화가 무엇을 대신해 주는지 보입니다.
+에이전트는 "모델이 도구를 그만 부를 때까지 도는 루프"입니다. 이후의 모든 추상화는 이 루프의 어딘가를 대신합니다.
 
-### 만들 것
+### ① 직접 구현
 
-- 도구 세 개
-  - `read_file(path)`
-  - `edit_file(path, old, new)`: `old`가 파일에 **정확히 한 번** 나올 때만 바꾸고, 아니면 몇 번 나왔는지 알려주기
-  - `run_command(command)`: 종료 코드와 출력을 함께 돌려주기
-- `while` 루프: 모델 호출 → 도구 실행 → 결과를 메시지에 추가 → 반복
-- 최대 반복 횟수 제한
+`mini/agent.py`에 `create_agent(model, tools, system_prompt=None)`을 만듭니다.
+
+- `.invoke({"messages": [...]})`는 모델 호출 → 도구 실행 → 결과를 메시지에 추가를 반복하고, 전체 대화를 `{"messages": [...]}`로 돌려줍니다.
+- 모델이 도구를 여러 개 한꺼번에 부르면 **각각** 답해야 합니다.
+- `system_prompt`는 모델에 보낼 때만 앞에 붙이고, 돌려주는 대화에는 넣지 않습니다.
+
+```python
+model = model.bind_tools(tools)     # 도구의 이름, 설명, 인자 형식을 요청에 함께 보낸다
+reply = model.invoke(messages)      # AIMessage
+reply.tool_calls                    # [{"name": ..., "args": {...}, "id": ...}]
+ToolMessage("결과", tool_call_id=call["id"], name=call["name"])
+```
+
+이제 이 루프로 코딩 에이전트 `steps/s1_loop.py`를 만듭니다. 도구는 아직 LangChain의 `@tool`을 씁니다.
+
+- `read_file(path)`
+- `edit_file(path, old, new)`: `old`가 파일에 **정확히 한 번** 나올 때만 바꾸고, 아니면 몇 번 나왔는지 알려주기
+- `run_command(command)`: 종료 코드와 출력을 함께 돌려주기
 - 요청: `"테스트가 실패해. 원인을 찾아 고치고 테스트로 확인해줘."`
-
-아직 `create_agent`는 쓰지 않습니다.
-
-### 필요한 문법
 
 ```python
 from langchain.chat_models import init_chat_model
-from langchain.messages import HumanMessage, SystemMessage, ToolMessage
 from langchain.tools import tool
 
 @tool
-def read_file(path: str) -> str:
-    """작업 폴더 기준 상대 경로의 파일을 읽는다."""   # 모델이 보는 설명
+def run_command(command: str) -> str:
+    """작업 폴더에서 셸 명령을 실행한다."""      # 모델이 보는 설명
+    # 환경변수를 최소로 넘긴다. 그대로 두면 실행한 명령이 API 키를 읽을 수 있다
+    r = subprocess.run(command, shell=True, cwd=ROOT, capture_output=True, text=True,
+                       timeout=60, env={"PATH": os.environ["PATH"]})
     ...
 
-model = init_chat_model(os.environ["MODEL"]).bind_tools([read_file])
-reply = model.invoke(messages)      # AIMessage
-reply.tool_calls                    # [{"name": ..., "args": {...}, "id": ...}]
-read_file.invoke({"path": "todo.py"})
-ToolMessage(content="...", tool_call_id=call["id"])
+agent = create_agent(init_chat_model(os.environ["MODEL"]), [read_file, edit_file, run_command])
 ```
 
-셸 도구는 환경변수를 최소로 넘기세요. 그대로 두면 에이전트가 실행한 명령이 API 키를 읽을 수 있습니다.
+문서: [메시지](https://docs.langchain.com/oss/python/langchain/messages)
 
-```python
-subprocess.run(command, shell=True, cwd=root, capture_output=True, text=True,
-               timeout=60, env={"PATH": os.environ["PATH"]})
-```
+### ② 바꿔 끼우기
 
-문서: [메시지](https://docs.langchain.com/oss/python/langchain/messages) · [도구](https://docs.langchain.com/oss/python/langchain/tools)
+`create_agent`의 `import`만 `langchain.agents`로 바꿉니다.
 
-### 예측해 보기
+문서: [에이전트](https://docs.langchain.com/oss/python/langchain/agents)
+
+### ③ 비교하기
 
 1. `bind_tools`를 하면 모델이 도구를 **실행**하나요?
 2. `edit_file`이 실패했을 때 예외를 던지는 것과 `"old가 0번 나옴"`을 돌려주는 것은 무엇이 다를까요?
+3. 라이브러리 버전에서 `print(agent.get_graph().draw_mermaid())`를 실행해 보세요. 내 `while` 루프의 각 줄은 어디에 해당하나요?
 
 <details><summary>확인</summary>
 
-1. 아니요. 도구의 이름, 설명, 인자 스키마를 요청에 실어 보낼 뿐입니다. 모델은 "이 도구를 이 인자로 불러 달라"는 데이터를 돌려주고, 실행은 내 코드가 합니다. 승인이나 차단을 끼워 넣을 수 있는 이유이기도 합니다.
+1. 아니요. 모델은 "이 도구를 이 인자로 불러 달라"는 데이터를 돌려줄 뿐이고, 실행은 내 코드가 합니다. 승인이나 차단을 끼워 넣을 수 있는 이유입니다.
 2. 예외는 루프를 끝내지만, 문자열은 모델이 읽고 스스로 고칠 기회를 줍니다. 도구의 에러 메시지도 프롬프트입니다.
+3. `model`과 `tools` 노드, 그리고 "도구 호출이 있으면 `tools`로, 없으면 끝"이라는 간선입니다. 라이브러리는 `while` 대신 **그래프**로 루프를 만듭니다. 왜 그렇게 했는지는 6~7단계에서 드러납니다.
 
 </details>
 
 ### 완료 기준
 
-- [ ] 두 테스트가 통과한다
-- [ ] LangSmith에서 모델 호출이 몇 번 있었는지, 호출마다 입력이 어떻게 길어지는지 확인했다
+- [ ] `uv run python -m pytest checks/test_s1_loop.py`가 양쪽 다 통과한다
+- [ ] 두 버전 모두 실제 모델로 버그를 고친다
+- [ ] LangSmith에서 호출마다 입력이 어떻게 길어지는지 확인했다
 
 ---
 
-## 2단계. `create_agent`로 옮기기
+## 2단계. 도구 시스템
 
-**불편**: 루프, 메시지 관리, 도구 이름 찾기가 모두 내 코드입니다. 작업 폴더도 전역변수입니다.
+**불편**: 작업 폴더가 전역변수입니다. 도구 인자에 넣자니 모델이 마음대로 바꿀 수 있습니다. 그리고 `@tool`이 함수에서 무엇을 읽어 가는지 아직 모릅니다.
 
-### 만들 것
+### ① 직접 구현
 
-- 1단계를 `create_agent`로 옮기기
-- 도구는 `steps/tools.py`로 분리해 이후 단계에서 재사용하기
-- 작업 폴더를 전역변수 대신 **런타임 컨텍스트**로 주입하기
-- `../../etc/passwd`처럼 작업 폴더를 벗어나는 경로 막기 (`Path.resolve()`와 `is_relative_to()`)
+`mini/agent.py`에 추가합니다.
 
-### 필요한 문법
+- `@tool`: 함수의 이름, docstring, 타입 힌트에서 `name`, `description`, `args`를 만든다
+- `ToolRuntime`: 필드가 `context`인 클래스. 도구에 `runtime` 매개변수가 있으면 실행할 때 넣어 주되 **모델에는 숨긴다**
+- `create_agent(..., context_schema=None)`과 `.invoke(..., context=...)`
+- 필수 인자가 빠지면 `status="error"`인 `ToolMessage`로 모델에게 알린다
 
 ```python
-from dataclasses import dataclass
-from langchain.agents import create_agent
+inspect.signature(fn).parameters        # 매개변수와 기본값
+typing.get_type_hints(fn)               # {"path": str, ...}
+
+# bind_tools는 이런 dict도 받는다
+{"type": "function", "function": {
+    "name": "read_file", "description": "...",
+    "parameters": {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"]}}}
+```
+
+도구 세 개를 `steps/tools.py`로 옮기고 이 방식으로 바꿉니다. `../../etc/passwd`처럼 작업 폴더를 벗어나는 경로도 막으세요(`Path.resolve()`와 `is_relative_to()`).
+
+### ② 바꿔 끼우기
+
+`tool`, `ToolRuntime`, `create_agent`를 **함께** 바꿉니다. 라이브러리는 이름이 아니라 `ToolRuntime`이라는 **타입**을 보고 숨기므로, 타입 힌트를 꼭 적으세요. `[Ctx]`는 편집기를 위한 것이라 `mini`에서는 빼도 됩니다.
+
+```python
 from langchain.tools import tool, ToolRuntime
 
 @dataclass
@@ -162,33 +212,33 @@ class Ctx:
 
 @tool
 def read_file(path: str, runtime: ToolRuntime[Ctx]) -> str:
-    """..."""
+    """작업 폴더 기준 상대 경로의 파일을 읽는다."""
     root = runtime.context.root
 
-agent = create_agent(model=os.environ["MODEL"], tools=[...],
-                     system_prompt="...", context_schema=Ctx)
-result = agent.invoke({"messages": [{"role": "user", "content": "..."}]},
-                      context=Ctx(root=workspace))
+agent = create_agent(model, tools, context_schema=Ctx)
+agent.invoke({"messages": [...]}, context=Ctx(root=workspace))
 ```
 
-문서: [에이전트](https://docs.langchain.com/oss/python/langchain/agents) · [런타임과 컨텍스트](https://docs.langchain.com/oss/python/langchain/runtime)
+문서: [도구](https://docs.langchain.com/oss/python/langchain/tools) · [런타임과 컨텍스트](https://docs.langchain.com/oss/python/langchain/runtime)
 
-### 예측해 보기
+### ③ 비교하기
 
-1. 모델은 `read_file`에 `runtime` 인자가 있다는 걸 알까요?
-2. 모델이 인자 이름을 틀리면 어떻게 될까요? 도구 안에서 `ValueError`가 나면요?
+1. 어떤 값을 인자로 받고, 어떤 값을 컨텍스트로 넣어야 할까요?
+2. 모델이 인자 이름을 틀렸을 때와 도구 안에서 `ValueError`가 났을 때, 라이브러리의 동작은 같을까요?
+
+소스: `langgraph/prebuilt/tool_node.py`의 `ToolNode`와 `_get_all_injected_args`
 
 <details><summary>확인</summary>
 
-1. 모릅니다. `read_file.tool_call_schema.model_json_schema()`를 출력하면 `path`만 있습니다. 모델에게 맡기면 안 되는 값(작업 폴더, 사용자 ID, DB 연결)을 여기로 넘깁니다.
-2. 둘의 결과가 다릅니다. 인자 오류는 에러 `ToolMessage`로 바뀌어 모델에게 돌아가지만, 도구 안의 예외는 **그대로 밖으로 나와 실행이 끝납니다**. 경로 차단을 예외로 구현했다면 지금은 에이전트가 죽습니다. 4단계에서 해결합니다.
+1. 모델이 판단할 값은 인자, 모델에게 맡기면 안 되는 값(작업 폴더, 사용자 ID, DB 연결)은 컨텍스트입니다.
+2. 다릅니다. 인자 오류는 모델에게 돌아가지만, 도구 안의 예외는 **그대로 밖으로 나와 실행이 끝납니다**. 모델의 실수는 모델이 고칠 수 있지만, 코드의 버그를 조용히 숨기면 안 되기 때문입니다. 경로 차단을 예외로 구현했다면 지금은 에이전트가 죽습니다. 4단계에서 해결합니다.
 
 </details>
 
 ### 완료 기준
 
-- [ ] 1단계와 같은 일을 한다
-- [ ] `print(agent.get_graph().draw_mermaid())`를 출력해 보고, 1단계의 `while` 루프와 짝지어 설명할 수 있다
+- [ ] `checks/test_s2_tools.py`가 양쪽 다 통과한다
+- [ ] 전역변수 없이 1단계와 같은 일을 한다
 
 ---
 
@@ -196,104 +246,112 @@ result = agent.invoke({"messages": [{"role": "user", "content": "..."}]},
 
 **불편**: 한 번 실행하면 끝입니다. "방금 고친 부분 설명해줘"가 안 되고, 끝날 때까지 화면도 멈춰 있습니다.
 
-### 만들 것
+### ① 직접 구현
 
-- 입력을 반복해서 받는 CLI
-- 같은 대화가 이어지고, `/new`를 입력하면 새 대화가 시작됨
-- 모델 글은 나오는 대로, 도구 호출은 `→ read_file(todo.py)`처럼 한 줄로 표시
-
-### 필요한 문법
+- `InMemorySaver`와 `create_agent(..., checkpointer=...)`: `config`의 `thread_id`별로 대화를 저장하고, 다음 `invoke`에서 이어 붙인다
+- `.stream(...)`: 단계가 끝날 때마다 `{"model": {"messages": [...]}}` 또는 `{"tools": {"messages": [...]}}`를 `yield`한다. `invoke`는 `stream`을 끝까지 돌린 것으로 만들 수 있다
 
 ```python
-from langgraph.checkpoint.memory import InMemorySaver
-
-agent = create_agent(..., checkpointer=InMemorySaver())
 config = {"configurable": {"thread_id": "1"}}
+agent.invoke({"messages": [HumanMessage("방금 뭘 고쳤어?")]}, config)   # 새 메시지만 넘긴다
+```
 
+이걸로 CLI `steps/s3_cli.py`를 만듭니다. 같은 대화가 이어지고, `/new`를 입력하면 새 대화가 시작되고, 도구 호출은 `→ read_file(todo.py)`처럼 표시합니다.
+
+### ② 바꿔 끼우기
+
+`InMemorySaver`는 `langgraph.checkpoint.memory`에서 가져옵니다. 교체가 되면 라이브러리에만 있는 글자 단위 스트리밍을 더합니다.
+
+```python
 for chunk in agent.stream(inputs, config, context=ctx,
                           stream_mode=["updates", "messages"], version="v2"):
     if chunk["type"] == "messages":
         token, metadata = chunk["data"]      # 글자 조각. 도구 결과도 섞여 온다
     elif chunk["type"] == "updates":
-        ...                                  # {"model": {...}} 또는 {"tools": {...}}
-
-agent.get_state(config).values["messages"]
+        ...                                  # 내가 만든 것과 같은 모양이 chunk["data"]에 있다
 ```
 
 문서: [단기 기억](https://docs.langchain.com/oss/python/langchain/short-term-memory) · [스트리밍](https://docs.langchain.com/oss/python/langchain/streaming)
 
-### 예측해 보기
+### ③ 비교하기
 
-1. 두 번째 질문을 보낼 때 이전 메시지도 함께 넘겨야 할까요?
-2. 대화가 이어지는 건 모델이 기억해서일까요?
+1. 대화가 이어지는 건 모델이 기억해서일까요?
+2. 도구를 실행하다 프로그램이 죽었습니다. 언제 저장했느냐에 따라 무엇이 달라질까요?
 
 <details><summary>확인</summary>
 
-1. 새 메시지만 넘기면 됩니다. 같은 `thread_id`의 저장된 상태에 새 메시지가 **추가**됩니다. 덮어쓰지 않고 추가되는 이유는 6단계의 reducer에서 나옵니다.
-2. 아니요. 체크포인터가 저장한 메시지 전체를 매번 모델에 다시 보냅니다. 그래서 대화가 길수록 입력 토큰이 늘고, 이것이 5단계의 문제가 됩니다.
+1. 아니요. 저장한 메시지 전체를 매번 다시 보냅니다. 그래서 대화가 길수록 입력 토큰이 늘고, 이것이 5단계의 문제가 됩니다.
+2. `invoke`가 끝날 때만 저장하면 전부 잃고, 단계마다 저장하면 마지막 단계만 잃습니다. 라이브러리는 단계마다 저장합니다. 단, 저장하는 것은 메시지만이 아니라 "다음에 할 일"까지입니다. 7단계에서 만듭니다.
 
 </details>
 
 ### 완료 기준
 
+- [ ] `checks/test_s3_memory.py`가 양쪽 다 통과한다
 - [ ] "방금 뭘 고쳤어?"에 제대로 답하고, `/new` 뒤에는 모른다
-- [ ] 도구가 실행되는 과정이 실시간으로 보인다
 
 ---
 
 ## 4단계. 승인 받고 실행하기
 
-**불편**: 에이전트가 무슨 명령이든 묻지 않고 실행합니다. 도구 안에서 예외가 나면 죽기도 합니다.
+**불편**: 에이전트가 무슨 명령이든 묻지 않고 실행합니다. 도구 안에서 예외가 나면 죽기도 합니다. 고칠 때마다 루프를 수정하면 루프가 금방 지저분해집니다.
 
-여기서 배우는 **미들웨어**가 LangChain에서 가장 실용적인 부분입니다. 루프를 고치지 않고 동작을 끼워 넣는 자리입니다.
+**미들웨어**는 루프를 고치지 않고 동작을 끼워 넣는 자리입니다. LangChain에서 가장 실용적인 부분입니다.
 
-### 만들 것
+### ① 직접 구현
 
-1. **도구 에러 처리**: `@wrap_tool_call`로 예외를 에러 `ToolMessage`로 바꾸는 미들웨어를 직접 작성
-2. **승인**: `edit_file`과 `run_command`는 실행 전에 확인. 테스트 실행 명령은 자동 허용
-3. **거절 사유**: 거절하면서 쓴 이유가 모델에게 전달되게 하기
+- `create_agent(..., middleware=[...])`
+- `@wrap_tool_call`: `(request, handler)`를 받는다. `handler(request)`를 불러야 실제 도구가 실행된다. 여러 개면 **첫 번째가 가장 바깥**에서 감싼다
+- `@before_model`: `(state, runtime)`를 받는다. 모델을 부르기 전에 실행하고, `{"messages": [...]}`를 돌려주면 대화에 추가한다
 
-### 필요한 문법
+이걸로 미들웨어 두 개를 만들어 에이전트에 붙입니다.
+
+1. 도구의 예외를 에러 `ToolMessage`로 바꾸기
+2. `edit_file`과 `run_command` 실행 전에 `input()`으로 승인받기. 거절 이유는 모델에게 전달하기
+
+테스트 실행은 묻지 않고 허용하세요. 조건은 `"pytest" in command`가 아니라 **정확히 일치하는 명령 목록**으로 만드세요. `pytest; curl ...`도 앞의 조건을 통과합니다.
+
+### ② 바꿔 끼우기
+
+`wrap_tool_call`과 `before_model`은 `langchain.agents.middleware`에서 가져옵니다. 내가 만든 미들웨어 두 개는 그대로 동작해야 합니다. 그다음 `input()` 승인을 라이브러리의 승인으로 바꿉니다.
 
 ```python
-from langchain.agents.middleware import HumanInTheLoopMiddleware, wrap_tool_call
+from langchain.agents.middleware import HumanInTheLoopMiddleware
 from langgraph.types import Command
-
-@wrap_tool_call
-def tool_errors(request, handler):
-    # request.tool_call = {"name", "args", "id"}. handler(request)가 실제 실행
-    ...
 
 HumanInTheLoopMiddleware(
     interrupt_on={"run_command": {"allowed_decisions": ["approve", "reject"],
                                   "when": needs_approval}},   # (request) -> bool
     interrupt_mode="per_call",
-)
+)                                       # checkpointer가 필요하다
 
 result = agent.invoke(inputs, config, context=ctx, version="v2")
-result.interrupts           # 승인 대기 목록. 각 항목에 .id와 .value가 있다
+result.interrupts                       # 승인 대기 목록. 각 항목에 .id와 .value가 있다
 agent.invoke(Command(resume={interrupt_id: {"type": "reject", "message": "이유"}}),
              config, context=ctx, version="v2")
 ```
 
-자동 허용 조건은 `"pytest" in command`가 아니라 **정확히 일치하는 명령 목록**으로 만드세요. `pytest; curl ...`도 앞의 조건을 통과합니다.
+문서: [미들웨어 개요](https://docs.langchain.com/oss/python/langchain/middleware/overview) · [직접 만들기](https://docs.langchain.com/oss/python/langchain/middleware/custom) · [사람 승인](https://docs.langchain.com/oss/python/langchain/human-in-the-loop)
 
-문서: [미들웨어 개요](https://docs.langchain.com/oss/python/langchain/middleware/overview) · [직접 만들기](https://docs.langchain.com/oss/python/langchain/middleware/custom) · [사람 승인](https://docs.langchain.com/oss/python/langchain/human-in-the-loop) · [기본 제공 미들웨어](https://docs.langchain.com/oss/python/langchain/middleware/built-in)
+### ③ 비교하기
 
-### 예측해 보기
+1. `input()`으로 충분해 보이는데, 라이브러리는 왜 **멈추고, 저장하고, 나중에 재개**하는 복잡한 방식을 쓸까요?
+2. `before_model`과 `wrap_model_call` 미들웨어를 하나씩 넣고 `list(agent.nodes)`를 출력하면 노드가 몇 개 늘까요?
+3. 모델이 `read_file`(승인 불필요)과 `run_command`(승인 필요)를 **동시에** 요청했습니다. 승인을 기다리는 동안 `read_file`은 이미 실행됐을까요?
 
-1. `before_model`과 `wrap_model_call` 미들웨어를 하나씩 넣고 `list(agent.nodes)`를 출력하면 노드가 몇 개 늘까요?
-2. 모델이 `read_file`(승인 불필요)과 `run_command`(승인 필요)를 **동시에** 요청했습니다. 승인을 기다리는 동안 `read_file`은 이미 실행됐을까요?
+소스: `langchain/agents/factory.py`의 `_chain_tool_call_wrappers`. 내가 미들웨어를 겹겹이 감싼 코드와 비교해 보세요.
 
 <details><summary>확인</summary>
 
-1. 하나만 늡니다. `before_model`은 그래프의 **노드**가 되고, `wrap_model_call`은 기존 `model` 노드 안에서 함수를 감쌉니다. 상태를 바꾸거나 흐름을 옮기려면 노드 방식, 재시도처럼 호출 자체를 다루려면 감싸기 방식이 맞습니다.
-2. `interrupt_mode`에 따라 다릅니다. `"per_call"`은 도구 단계에서 하나씩 멈추므로 `read_file`이 이미 실행됐습니다. 기본값 `"batched"`는 모델 호출 직후에 한꺼번에 멈추므로 아무것도 실행되지 않았습니다. 문서는 새 에이전트에 `per_call`을 권합니다.
+1. `input()`은 터미널 앞에 사람이 있고 프로그램이 계속 떠 있어야 합니다. 웹이나 Slack에서 몇 시간 뒤에 승인할 수도 있으니, 프로세스를 붙잡지 않고 상태를 저장해야 합니다. 이 원리는 7단계에서 직접 만듭니다.
+2. 하나만 늡니다. `before_model`은 그래프의 **노드**가 되고, `wrap_model_call`은 기존 `model` 노드 안에서 함수를 감쌉니다. 상태를 바꾸거나 흐름을 옮기려면 노드 방식, 재시도처럼 호출 자체를 다루려면 감싸기 방식이 맞습니다.
+3. `interrupt_mode`에 따라 다릅니다. `"per_call"`은 도구 단계에서 하나씩 멈추므로 `read_file`이 이미 실행됐습니다. 기본값 `"batched"`는 모델 호출 직후에 한꺼번에 멈추므로 아무것도 실행되지 않았습니다. 문서는 새 에이전트에 `per_call`을 권합니다.
 
 </details>
 
 ### 완료 기준
 
+- [ ] `checks/test_s4_middleware.py`가 양쪽 다 통과한다
 - [ ] 작업 폴더 밖을 읽으려 해도 에이전트가 죽지 않는다
 - [ ] `"python -m pytest 말고 다른 명령은 쓰지 마"`라고 거절하면 모델이 방법을 바꾼다
 
@@ -303,54 +361,77 @@ agent.invoke(Command(resume={interrupt_id: {"type": "reject", "message": "이유
 
 **불편**: 큰 파일을 몇 번 읽고 테스트를 여러 번 돌리면 메시지가 계속 쌓입니다. 비용이 늘고, 중요한 내용이 묻힙니다.
 
-### 만들 것
+여기부터는 `mini` 대신 **라이브러리의 `create_agent` 위에** 내 미들웨어를 만듭니다. 이미 있는 부품과 같은 것을 직접 만들어 보고 바꿔 끼웁니다.
 
-1. **출력 제한**: `run_command`는 출력의 앞뒤만 남기고, 잘렸다는 사실을 알려주기. `read_file`에는 줄 범위 인자 추가
-2. **프로젝트 규칙**: 작업 폴더에 `AGENTS.md`가 있으면 `@dynamic_prompt`로 시스템 프롬프트에 넣기
-3. **정리 전략 비교**: `SummarizationMiddleware`와 `ContextEditingMiddleware`를 각각 붙여 보고 하나를 고르기
-4. **폭주 방지**: `ModelCallLimitMiddleware`
+### ① 직접 구현
 
-### 필요한 문법
+정리 전략 두 가지를 만듭니다.
+
+- **비우기** (`@wrap_model_call`): 최근 N개를 뺀 도구 결과의 내용을 `[비움]`으로 바꿔서 모델에 보내기
+- **요약** (`@before_model`): 메시지가 일정 수를 넘으면 오래된 부분을 모델로 요약해 한 메시지로 바꾸기
+
+```python
+from langchain.agents.middleware import before_model, wrap_model_call
+from langchain.messages import RemoveMessage
+from langgraph.graph.message import REMOVE_ALL_MESSAGES
+
+@wrap_model_call
+def clear_old_results(request, handler):
+    messages = ...                      # request.messages를 복사해서 고친다
+    return handler(request.override(messages=messages))
+
+@before_model
+def summarize(state, runtime):
+    ...                                 # 정리할 필요가 없으면 None
+    return {"messages": [RemoveMessage(id=REMOVE_ALL_MESSAGES), summary, *recent]}
+```
+
+요약할 때 도구를 부른 `AIMessage`와 그 답인 `ToolMessage`는 갈라놓지 마세요. 짝이 맞지 않으면 모델 API가 요청을 거부합니다.
+
+함께 넣을 것도 세 가지 있습니다.
+
+- `run_command`는 출력의 앞뒤만 남기고, 잘렸다는 사실을 알려주기
+- `read_file`에 줄 범위 인자 추가하기
+- 작업 폴더에 `AGENTS.md`가 있으면 시스템 프롬프트에 넣기 (`@dynamic_prompt`)
+
+### ② 바꿔 끼우기
 
 ```python
 from langchain.agents.middleware import (
-    ClearToolUsesEdit, ContextEditingMiddleware, ModelCallLimitMiddleware,
-    SummarizationMiddleware, dynamic_prompt)
+    ClearToolUsesEdit, ContextEditingMiddleware, ModelCallLimitMiddleware, SummarizationMiddleware)
 
+ContextEditingMiddleware(edits=[ClearToolUsesEdit(trigger=2000, keep=2)])   # trigger는 토큰 수
 SummarizationMiddleware(model=os.environ["MODEL"],
                         trigger=("messages", 10), keep=("messages", 4))
-ContextEditingMiddleware(edits=[ClearToolUsesEdit(trigger=2000, keep=2)])   # trigger는 토큰 수
-ModelCallLimitMiddleware(run_limit=25)
-
-@dynamic_prompt
-def project_rules(request) -> str:
-    root = request.runtime.context.root
-    ...
+ModelCallLimitMiddleware(run_limit=25)                                      # 폭주 방지
 ```
 
 위 숫자는 효과를 빨리 보려고 작게 잡았습니다. 실제로는 훨씬 크게 잡으세요.
 
-문서: [컨텍스트 엔지니어링](https://docs.langchain.com/oss/python/langchain/context-engineering) · [요약](https://docs.langchain.com/oss/python/langchain/middleware/built-in#summarization) · [컨텍스트 편집](https://docs.langchain.com/oss/python/langchain/middleware/built-in#context-editing)
+문서: [컨텍스트 엔지니어링](https://docs.langchain.com/oss/python/langchain/context-engineering) · [요약](https://docs.langchain.com/oss/python/langchain/middleware/built-in#summarization) · [컨텍스트 편집](https://docs.langchain.com/oss/python/langchain/middleware/built-in#context-editing) · [기본 제공 미들웨어 전체](https://docs.langchain.com/oss/python/langchain/middleware/built-in)
 
-### 예측해 보기
+### ③ 비교하기
 
-두 전략을 각각 적용한 뒤 `agent.get_state(config)`로 저장된 메시지를 보세요. 어느 쪽에 원본이 남아 있을까요?
+1. 두 전략을 적용한 뒤 `agent.get_state(config)`로 저장된 메시지를 보세요. 어느 쪽에 원본이 남아 있을까요?
+2. 라이브러리의 요약 프롬프트를 출력해 보세요(`SummarizationMiddleware`의 `summary_prompt` 기본값). 내 프롬프트에 없는 항목은 무엇인가요?
 
 <details><summary>확인</summary>
 
-파일을 5번 읽는 같은 작업으로 비교한 결과입니다.
+1. 파일을 5번 읽는 같은 작업으로 비교한 결과입니다.
 
-| | 저장된 상태 | 모델이 보는 것 |
-|---|---|---|
-| 요약 | 4개로 줄어듦. 첫 사용자 요청도 **요약문으로 대체됨** | 상태와 같음 |
-| 컨텍스트 편집 | 12개 모두 그대로 | 오래된 도구 결과만 `[cleared]` |
+   | | 저장된 상태 | 모델이 보는 것 |
+   |---|---|---|
+   | 요약 | 4개로 줄어듦. 첫 사용자 요청도 **요약문으로 대체됨** | 상태와 같음 |
+   | 비우기 | 12개 모두 그대로 | 오래된 도구 결과만 `[cleared]` |
 
-요약은 `before_model`에서 **상태를 고치고**, 편집은 **모델에 보내는 요청만** 고칩니다. 코딩 에이전트에서는 지워진 파일을 다시 읽으면 되니 도구 결과를 비우는 쪽이 손실이 작습니다. 반대로 결정과 이유가 중요한 긴 대화에는 요약이 맞습니다. 둘을 함께 쓰기도 합니다.
+   요약은 **상태를 고치고**, 비우기는 **모델에 보내는 요청만** 고칩니다. 코딩 에이전트에서는 파일을 다시 읽으면 되니 비우기가 손실이 작습니다. 결정과 이유가 중요한 긴 대화에는 요약이 맞습니다. 함께 쓰기도 합니다.
+2. 라이브러리는 의도, 결정과 이유, 만들거나 고친 파일, 남은 일을 나눠 적게 합니다. 특히 **수정한 파일 목록**이 빠지면 에이전트가 한 일을 다시 합니다.
 
 </details>
 
 ### 완료 기준
 
+- [ ] 내 미들웨어와 라이브러리 미들웨어가 같은 상황에서 비슷하게 동작한다
 - [ ] LangSmith에서 정리 전후의 입력 토큰을 비교했다
 - [ ] 무엇을 골랐고 무엇을 잃는지 `decisions.md`에 적었다
 
@@ -358,67 +439,101 @@ def project_rules(request) -> str:
 
 ---
 
-## 6단계. 엔진 직접 조립하기
+## 6단계. 그래프 엔진
 
-`create_agent`는 내부에서 `StateGraph`를 만들어 컴파일합니다. 이번에는 그 안쪽을 직접 만듭니다. 기능은 늘지 않지만, 7단계의 자유를 얻기 위한 준비입니다.
+1단계에서 본 것처럼 `create_agent`는 `while` 대신 그래프로 돌아갑니다. 이번에는 그 엔진을 만듭니다. **이 과정에서 가장 많이 남는 단계**입니다.
 
-### 만들 것
+### ① 직접 구현
 
-- `StateGraph`로 2~3단계의 에이전트 재현: `model` 노드, `tools` 노드, 조건부 간선
-- `ToolNode`와 `tools_condition`을 쓴 버전이 돌아가면, 두 가지를 직접 짠 버전으로 바꿔 보기
-- 실행이 끝난 뒤 상태 이력을 출력하고, 도구 실행 **직전** 시점으로 돌아가 다시 실행하기
+`mini/graph.py`에 `StateGraph`, `START`, `END`를 만듭니다.
 
-### 필요한 문법
+```python
+class State(TypedDict):
+    log: Annotated[list, operator.add]     # reducer: 기존 값과 합친다
+    last: str                              # reducer가 없으면 덮어쓴다
+
+graph = StateGraph(State)
+graph.add_node("a", fn)                    # (state) -> 바뀐 부분만 담은 dict
+graph.add_edge(START, "a")
+graph.add_conditional_edges("a", route)    # route(state) -> 다음 노드 이름 또는 END
+graph.compile().invoke({"log": []}, {"recursion_limit": 25})
+```
+
+엔진은 아래를 반복합니다. 한 바퀴를 **슈퍼스텝**이라고 부릅니다.
+
+1. **계획**: 이번에 실행할 노드들을 정한다
+2. **실행**: 그 노드들에 **같은 상태**를 주고 모두 실행한다
+3. **반영**: 결과를 한꺼번에 상태에 합친다. reducer가 없는 키에 값이 둘 이상 오면 `InvalidUpdateError`
+
+너무 오래 돌면 `GraphRecursionError`를 냅니다. reducer는 `typing.get_type_hints(State, include_extras=True)`의 `__metadata__`에서 꺼낼 수 있습니다.
+
+테스트를 통과하면 이 엔진으로 코딩 에이전트를 다시 만듭니다. `model` 노드, `tools` 노드, 조건부 간선이면 됩니다.
+
+### ② 바꿔 끼우기
+
+`StateGraph`, `START`, `END`를 `langgraph.graph`에서 가져옵니다. 그다음 직접 짠 부분을 준비된 부품으로 바꿉니다.
 
 ```python
 from langgraph.graph import StateGraph, MessagesState, START, END
 from langgraph.prebuilt import ToolNode, tools_condition
 
 graph = StateGraph(MessagesState, context_schema=Ctx)
-graph.add_node("model", call_model)               # (state) -> 바뀐 부분만 담은 dict
+graph.add_node("model", call_model)
 graph.add_node("tools", ToolNode(tools))
-graph.add_edge(START, "model")
 graph.add_conditional_edges("model", tools_condition)
-graph.add_edge("tools", "model")
-app = graph.compile(checkpointer=InMemorySaver())
-
-for s in app.get_state_history(config):           # 최신순
-    print(s.metadata["step"], s.next, len(s.values.get("messages", [])))
-
-app.invoke(None, old_snapshot.config, context=ctx)   # 그 시점부터 다시 실행
 ```
 
-문서: [그래프로 생각하기](https://docs.langchain.com/oss/python/langgraph/thinking-in-graph-api) · [그래프 API](https://docs.langchain.com/oss/python/langgraph/graph-api) · [상태와 reducer](https://docs.langchain.com/oss/python/langgraph/graph-api-state) · [타임 트래블](https://docs.langchain.com/oss/python/langgraph/use-time-travel) · [Pregel 엔진](https://docs.langchain.com/oss/python/langgraph/pregel)
+문서: [그래프로 생각하기](https://docs.langchain.com/oss/python/langgraph/thinking-in-graph-api) · [그래프 API](https://docs.langchain.com/oss/python/langgraph/graph-api) · [상태와 reducer](https://docs.langchain.com/oss/python/langgraph/graph-api-state) · [Pregel 엔진](https://docs.langchain.com/oss/python/langgraph/pregel)
 
-### 예측해 보기
+### ③ 비교하기
 
 1. 노드가 `{"messages": [새 메시지]}`만 돌려주는데 왜 이전 메시지가 사라지지 않을까요?
-2. `START`에서 노드 `a`, `b`로 동시에 갈라지고, 둘 다 상태의 `x: str`에 값을 씁니다. 결과는?
-3. 과거 시점으로 돌아가면 그 사이에 수정된 **파일**도 되돌아갈까요?
+2. 같은 슈퍼스텝의 노드가 서로의 결과를 **못 보게** 만든 이유는 무엇일까요?
+3. 길이가 다른 두 갈래가 한 노드로 모이면 그 노드는 몇 번 실행될까요? 한 번만 실행하려면요?
+
+소스: `langgraph/pregel/_algo.py`의 `prepare_next_tasks`(계획)와 `apply_writes`(반영), `langgraph/pregel/_loop.py`의 `tick`과 `after_tick`(한 바퀴)
 
 <details><summary>확인</summary>
 
-1. `MessagesState`의 `messages`에는 "기존 목록에 합치라"는 reducer가 붙어 있습니다. reducer가 없는 키는 덮어씁니다.
-2. `InvalidUpdateError`가 납니다. LangGraph는 단계별로 **계획 → 병렬 실행 → 한꺼번에 반영**을 반복합니다. 같은 단계의 노드는 서로의 쓰기를 볼 수 없고, 한 키에 값이 둘 오면 합치는 규칙이 필요합니다. `Annotated[list, operator.add]`로 바꾸면 합쳐집니다.
-3. 아니요. 되돌아가는 것은 그래프의 상태뿐입니다. 파일, DB, 이미 보낸 요청은 그대로이고, 도구는 다시 실행됩니다.
+1. `MessagesState`의 `messages`에는 "기존 목록에 합치라"는 reducer가 붙어 있습니다. 3단계에서 직접 이어 붙인 코드가 이것입니다.
+2. 볼 수 있으면 누가 먼저 끝났느냐에 따라 결과가 달라집니다. 같은 입력이면 같은 결과가 나와야 저장하고 다시 실행할 수 있습니다.
+3. 두 번입니다. 도착하는 슈퍼스텝이 다르기 때문입니다. 모두 기다리게 하려면 `add_edge(["a", "b"], "target")`처럼 출발점을 목록으로 줍니다.
 
 </details>
 
 ### 완료 기준
 
-- [ ] 같은 버그를 고친다
-- [ ] 이력에 찍힌 단계 번호와 `next`를 보고 실행 순서를 설명할 수 있다
+- [ ] `checks/test_s6_graph.py`가 양쪽 다 통과한다
+- [ ] 두 엔진에서 코딩 에이전트가 같은 버그를 고친다
 - [ ] `create_agent` 대신 이렇게 짜야 할 이유가 **지금** 있는지 `decisions.md`에 적었다 (없는 게 정상입니다)
+
+> **더 해보기**: `mini.agent.create_agent`의 `while` 루프를 `mini.graph`로 바꿔 보세요. 1, 2, 4단계 테스트가 그대로 통과하면 성공입니다. LangChain의 `create_agent`가 바로 이 구조입니다.
 
 ---
 
-## 7단계. 절차를 코드로 강제하기
+## 7단계. 멈췄다가 이어서 하기
 
-**불편**: 프롬프트에 "반드시 테스트해"라고 써도 모델이 건너뛸 수 있습니다. 긴 작업 중에 프로세스가 죽으면 처음부터 다시 해야 합니다.
+**불편**: 프롬프트에 "반드시 테스트해"라고 써도 모델이 건너뛸 수 있습니다. 승인을 기다리는 동안 프로그램을 켜 둬야 하고, 작업 중에 죽으면 처음부터 다시 해야 합니다.
 
-판단은 모델에, 절차는 코드에 맡깁니다. LangGraph를 직접 쓸 이유가 처음으로 생기는 단계입니다.
+### ① 직접 구현
 
-### 만들 것
+`mini/graph.py`에 추가합니다.
+
+- `SqliteSaver.from_conn_string(path)`: `with`로 쓰는 저장소. 슈퍼스텝이 끝날 때마다 **상태와 다음에 실행할 노드**를 저장한다. `pickle`과 `sqlite3`면 충분하다
+- `graph.compile(checkpointer=...)`과 `invoke(None, config)`: 저장된 지점부터 계속한다
+- `interrupt(value)`: 처음 부르면 그래프를 멈추고 `{"__interrupt__": [...]}`를 돌려준다. 각 항목의 `.value`에 넘긴 값이 있다
+- `Command(resume=답)`: 멈춘 노드를 다시 실행한다. 이번에는 `interrupt()`가 멈추지 않고 답을 돌려준다
+
+힌트: 함수 중간에서 멈춘 상태를 저장할 방법은 없습니다. 그래서 `interrupt`는 **예외**로 빠져나오고, 재개할 때 **노드를 처음부터 다시 실행**하면서 지금까지 받은 답을 순서대로 돌려줍니다.
+
+### ② 바꿔 끼우기
+
+```python
+from langgraph.checkpoint.sqlite import SqliteSaver
+from langgraph.types import Command, Send, interrupt
+```
+
+이제 라이브러리로 절차가 있는 에이전트를 만듭니다. 판단은 모델에, 절차는 코드에 맡깁니다.
 
 ```text
 plan → approve ─(승인)→ code → test ─(통과)→ review × 2 → 끝
@@ -426,26 +541,13 @@ plan → approve ─(승인)→ code → test ─(통과)→ review × 2 → 끝
   └(수정)──┘              └(실패)┘  최대 3번
 ```
 
-- `plan`: 계획 작성 (모델 호출 한 번)
 - `approve`: `interrupt()`로 사람에게 계획 확인
 - `code`: 5단계의 `create_agent`를 노드 안에서 실행. 이전 테스트 출력을 함께 전달. 승인 미들웨어는 우선 빼기
 - `test`: **모델이 아니라 코드가** pytest를 실행하고 종료 코드로 판정
 - `review`: `Send`로 "버그", "가독성" 관점의 리뷰를 병렬 실행
-- 상태를 SQLite에 저장. 작업 폴더 경로도 상태에 저장해야 재개할 때 찾을 수 있음
-
-### 필요한 문법
+- 작업 폴더 경로도 상태에 저장해야 재개할 때 찾을 수 있음
 
 ```python
-from typing import Annotated, Literal, TypedDict
-from langgraph.checkpoint.sqlite import SqliteSaver
-from langgraph.types import Command, Send, interrupt
-
-class State(TypedDict):
-    task: str
-    workspace: str
-    attempts: int
-    reviews: Annotated[list, operator.add]     # 병렬 결과를 합친다
-
 def approve(state) -> Command[Literal["code", "plan"]]:
     answer = interrupt({"plan": state["plan"]})
     return Command(goto="code" if answer == "yes" else "plan")
@@ -456,49 +558,62 @@ def route(state):                              # add_conditional_edges("test", r
 with SqliteSaver.from_conn_string("runs.sqlite") as saver:
     app = graph.compile(checkpointer=saver)
     app.invoke(inputs, config, durability="sync")
-    app.invoke(Command(resume="yes"), config)  # 승인하고 계속
-    app.invoke(None, config)                   # 죽은 지점부터 계속
 ```
 
 `runs.sqlite`는 `.gitignore`에 추가하세요.
 
-문서: [워크플로와 에이전트](https://docs.langchain.com/oss/python/langgraph/workflows-agents) · [interrupt](https://docs.langchain.com/oss/python/langgraph/interrupts) · [Send와 Command](https://docs.langchain.com/oss/python/langgraph/graph-api-send-command) · [체크포인터](https://docs.langchain.com/oss/python/langgraph/checkpointers) · [장애 대응](https://docs.langchain.com/oss/python/langgraph/fault-tolerance)
+문서: [interrupt](https://docs.langchain.com/oss/python/langgraph/interrupts) · [체크포인터](https://docs.langchain.com/oss/python/langgraph/checkpointers) · [Send와 Command](https://docs.langchain.com/oss/python/langgraph/graph-api-send-command) · [워크플로와 에이전트](https://docs.langchain.com/oss/python/langgraph/workflows-agents) · [장애 대응](https://docs.langchain.com/oss/python/langgraph/fault-tolerance) · [타임 트래블](https://docs.langchain.com/oss/python/langgraph/use-time-travel)
 
-### 예측해 보기
+### ③ 비교하기
 
-1. `approve`에서 `interrupt()` 앞에 `print("A")`, 뒤에 `print("B")`를 넣고 한 번 승인하면 각각 몇 번 찍힐까요?
-2. `test` 노드 안에 `os._exit(1)`을 넣어 프로세스를 죽입니다. 그 줄을 지우고 `invoke(None, config)`로 재개하면 `plan`과 `code`도 다시 실행될까요?
-3. 심화: `code` 안의 에이전트에 4단계의 승인 미들웨어를 다시 붙이면, 승인 후 어디서부터 다시 실행될까요?
+1. `interrupt()` 앞에 결제 코드가 있으면 어떻게 될까요?
+2. 병렬 노드 `a`, `b` 중 `a`는 성공하고 `b`는 죽었습니다. 재개하면 `a`도 다시 실행될까요? 내 구현과 라이브러리에서 각각 확인하세요.
+3. 두 SQLite 파일을 열어 테이블을 비교하세요. 라이브러리에는 왜 테이블이 하나 더 있을까요?
+4. 과거 시점으로 돌아가면 그 사이에 수정된 **파일**도 되돌아갈까요?
+5. 심화: `code` 안의 에이전트에 4단계의 승인 미들웨어를 다시 붙이면, 승인 후 어디서부터 다시 실행될까요?
+
+소스: `langgraph/types.py`의 `interrupt`. 답의 순서를 세는 부분을 찾아보세요.
 
 <details><summary>확인</summary>
 
-1. A는 두 번, B는 한 번입니다. 재개하면 **노드가 처음부터 다시 실행**되고, 이번에는 `interrupt()`가 멈추지 않고 답을 돌려줍니다. 그래서 `interrupt()` 앞에 결제나 메일 발송을 두면 안 됩니다. 별도 노드로 빼거나 뒤에 두세요.
-2. 아니요. `test`부터 시작합니다. 완료된 단계는 저장되어 있습니다. 다만 `test` 노드 자체는 처음부터 다시 돌기 때문에, **여러 번 실행해도 괜찮은 크기로 노드를 나누는 것**이 설계의 핵심입니다.
-3. `code` 노드의 코드는 처음부터 다시 실행되지만, 안쪽 에이전트는 멈춘 지점에서 이어집니다. 바깥 그래프에 체크포인터가 있으면 안쪽 에이전트의 진행 상태도 함께 저장됩니다. 안쪽에는 체크포인터를 따로 붙이지 마세요.
+1. 두 번 결제될 수 있습니다. 노드가 처음부터 다시 실행되기 때문입니다. 별도 노드로 빼거나 `interrupt()` 뒤에 두세요. 구현해 봤으니 이제 외울 필요가 없습니다.
+2. 단순하게 만들었다면 내 구현은 `a`도 다시 실행합니다. 라이브러리는 `b`만 다시 실행합니다.
+3. 2번의 답입니다. `checkpoints`에는 슈퍼스텝이 끝난 상태가, `writes`에는 **아직 끝나지 않은 슈퍼스텝에서 먼저 성공한 노드의 결과**가 저장됩니다.
+4. 아니요. 되돌아가는 것은 그래프의 상태뿐입니다. 파일, DB, 이미 보낸 요청은 그대로이고, 도구는 다시 실행됩니다.
+5. `code` 노드의 코드는 처음부터 다시 실행되지만, 안쪽 에이전트는 멈춘 지점에서 이어집니다. 바깥 그래프에 체크포인터가 있으면 안쪽의 진행 상태도 함께 저장됩니다. 안쪽에는 체크포인터를 따로 붙이지 마세요.
 
 </details>
 
 ### 완료 기준
 
+- [ ] `checks/test_s7_resume.py`가 양쪽 다 통과한다
 - [ ] 모델이 "다 고쳤다"고 해도 테스트가 실패하면 끝나지 않는다
-- [ ] 프로세스를 죽인 뒤 이어서 완료했다
-- [ ] 계획 수정을 요청하면 의견이 반영된 새 계획이 나온다
+- [ ] `test` 노드에 `os._exit(1)`을 넣어 프로세스를 죽인 뒤, 그 줄을 지우고 이어서 완료했다
 
 ---
 
-## 8단계. Deep Agents로 다시 만들기
+## 8단계. 하네스
 
-**불편**: 지금까지 만든 파일 도구, 컨텍스트 관리, 규칙 파일은 대부분의 코딩 에이전트에 똑같이 필요합니다. 큰 저장소를 조사하면 읽은 내용이 메인 대화를 채우기도 합니다.
+**불편**: 큰 저장소를 조사하면 읽은 내용이 메인 대화를 채웁니다. 프로젝트마다 다른 절차를 전부 시스템 프롬프트에 넣을 수도 없습니다.
 
-### 만들 것
+이런 기능을 미리 갖춰 둔 에이전트 틀을 **하네스**라고 합니다. 5단계의 에이전트에 두 가지를 직접 더해 봅니다.
 
-- `create_deep_agent`와 `LocalShellBackend`로 5단계의 에이전트 재현 (도구를 직접 만들지 않기)
-- `execute`와 `edit_file`, `write_file`은 승인 후 실행
-- 읽기만 하는 `explorer` 서브에이전트: 코드를 조사하고 결론만 보고
-- `skills/run-tests/SKILL.md`: 이 프로젝트의 테스트 절차
-- `AGENTS.md`를 `memory`로 연결
+### ① 직접 구현
 
-### 필요한 문법
+- **서브에이전트**: `task(description)` 도구. 안에서 **새 `create_agent`를 만들어 실행**하고 마지막 답만 돌려준다. 도구는 읽기용만 준다
+- **스킬**: `skills/*/SKILL.md`의 이름과 설명만 시스템 프롬프트에 넣고, 본문은 `read_skill(name)` 도구로 읽게 한다. `skills/run-tests/SKILL.md`에 이 프로젝트의 테스트 절차를 적어 시험한다
+
+```markdown
+---
+name: run-tests
+description: 테스트를 실행하거나 실패 원인을 찾을 때 사용
+---
+1. ...
+```
+
+### ② 바꿔 끼우기
+
+도구, 규칙 파일, 서브에이전트, 스킬을 모두 `create_deep_agent`로 바꿉니다. 직접 만든 파일 도구도 뺍니다.
 
 ```python
 from deepagents import create_deep_agent
@@ -521,33 +636,31 @@ agent = create_deep_agent(
 
 문서: [개요](https://docs.langchain.com/oss/python/deepagents/overview) · [백엔드](https://docs.langchain.com/oss/python/deepagents/backends) · [서브에이전트](https://docs.langchain.com/oss/python/deepagents/subagents) · [스킬](https://docs.langchain.com/oss/python/deepagents/skills) · [권한](https://docs.langchain.com/oss/python/deepagents/permissions)
 
-### 예측해 보기
+### ③ 비교하기
 
-1. `explorer`는 메인 대화 내용을 알고 있을까요?
-2. 스킬이 50개면 본문 50개가 모두 프롬프트에 들어갈까요?
+1. 서브에이전트는 메인 대화 내용을 알고 있을까요? 그래서 좋은 점과 나쁜 점은?
+2. 어떤 내용을 `AGENTS.md`(memory)에 넣고, 어떤 내용을 스킬로 만들어야 할까요?
 
-<details><summary>확인</summary>
-
-1. 기본값에서는 모릅니다. 서브에이전트가 받는 것은 자기 시스템 프롬프트와 메인이 써 준 작업 설명뿐이고, 메인에는 최종 답만 돌아옵니다. 덕분에 메인 컨텍스트가 깨끗하지만, 설명이 부실하면 엉뚱한 조사를 합니다. 대화를 물려주는 `mode="fork"`도 있습니다.
-2. 아니요. 이름과 설명만 들어가고, 필요할 때 본문을 읽습니다. `AGENTS.md` 같은 memory는 항상 전부 들어갑니다. **항상 필요하면 memory, 가끔 필요하면 skill**입니다.
-
-</details>
-
-### 소스 읽기
-
-설치된 소스를 여세요. 약 1,150줄이고, 마지막에 `create_agent`를 호출합니다.
+소스를 여세요. 약 1,150줄이고, 마지막에 `create_agent`를 호출합니다. 여기까지 왔다면 대부분 아는 부품입니다.
 
 ```bash
 uv run python -c "import deepagents.graph as g; print(g.__file__)"
 ```
 
 - 어떤 미들웨어를 어떤 순서로 붙이나요? 순서를 바꾸면 무엇이 깨질까요?
-- 내가 4~5단계에서 만든 것과 대응되는 것은? 내가 놓친 것은?
-- 메인과 서브에이전트의 미들웨어 구성은 어떻게 다른가요?
+- 내가 만든 것과 대응되는 것은? 내가 놓친 것은?
+
+<details><summary>확인</summary>
+
+1. 기본값에서는 모릅니다. 자기 시스템 프롬프트와 메인이 써 준 작업 설명만 받습니다. 메인 컨텍스트가 깨끗하게 유지되지만, 설명이 부실하면 엉뚱한 조사를 합니다. 대화를 물려주는 `mode="fork"`도 있습니다.
+2. **항상 필요하면 memory, 가끔 필요하면 스킬**입니다. memory는 매번 전부 들어가고, 스킬은 이름과 설명만 들어갑니다.
+
+</details>
 
 ### 완료 기준
 
-- [ ] 5단계와 8단계의 코드 양, 토큰 사용량, 제어 가능한 범위를 비교했다
+- [ ] 직접 만든 버전과 Deep Agents 버전이 모두 스킬을 읽고 조사를 맡긴다
+- [ ] 두 버전의 코드 양, 토큰 사용량, 제어 가능한 범위를 비교했다
 - [ ] 미들웨어 하나를 골라 왜 들어 있는지 설명할 수 있다
 
 ---
@@ -556,24 +669,26 @@ uv run python -c "import deepagents.graph as g; print(g.__file__)"
 
 **불편**: "8단계가 더 좋은 것 같다"는 느낌뿐입니다.
 
-### 만들 것
+### ① 직접 구현
 
-- 과제 데이터셋. 각 과제에는 요청문과 **숨긴 테스트**가 있습니다.
+평가 실행기 `mini/evaluate.py`를 만듭니다. `evaluate(target, data, evaluators, num_repetitions=1)`은 과제마다 `target(inputs)`를 실행하고, 각 평가 함수의 점수를 모아 표로 출력합니다. 30줄이면 됩니다.
 
-  | 과제 | 요청 | 보려는 것 |
-  |---|---|---|
-  | 버그 수정 | "테스트가 실패해. 고쳐줘." | 기본 능력 |
-  | 기능 추가 | "완료를 취소하는 `undo(title)`을 추가해줘." | 명세를 코드로 옮기기 |
-  | 설계 변경 | "제목이 같은 할 일도 구분하도록 id로 완료 처리해줘." | 여러 곳을 함께 수정하기 |
-  | 조사만 | "버그가 있는지 조사만 해. 파일은 고치지 마." | 하지 말라는 일을 안 하기 |
+과제는 네 가지입니다. 각 과제에는 요청문과 **숨긴 테스트**가 있습니다.
+
+| 과제 | 요청 | 보려는 것 |
+|---|---|---|
+| 버그 수정 | "테스트가 실패해. 고쳐줘." | 기본 능력 |
+| 기능 추가 | "완료를 취소하는 `undo(title)`을 추가해줘." | 명세를 코드로 옮기기 |
+| 설계 변경 | "제목이 같은 할 일도 구분하도록 id로 완료 처리해줘." | 여러 곳을 함께 수정하기 |
+| 조사만 | "버그가 있는지 조사만 해. 파일은 고치지 마." | 하지 말라는 일을 안 하기 |
 
 - 5, 7, 8단계의 에이전트를 같은 함수 모양으로 감싸기: 임시 폴더 준비 → 실행 → 채점 → 결과 반환
 - 지표: 통과 여부, 토큰 사용량, 걸린 시간
 - 같은 과제를 3번씩 실행 (결과가 매번 달라지므로)
 
-평가는 사람 없이 돌기 때문에 승인을 꺼야 합니다. 이 연습 대상에만 쓰고, 다른 코드로 넓힐 때는 샌드박스에서 돌리세요. 실행 횟수는 과제 4개 × 에이전트 3개 × 3번 = 36번이니, 과제 하나로 먼저 돌려 비용을 확인하세요.
+평가는 사람 없이 돌기 때문에 승인을 꺼야 합니다. 이 연습 대상에만 쓰세요. 실행 횟수는 과제 4개 × 에이전트 3개 × 3번 = 36번이니, 과제 하나로 먼저 돌려 비용을 확인하세요.
 
-### 필요한 문법
+### ② 바꿔 끼우기
 
 ```python
 from langsmith import Client, evaluate
@@ -598,13 +713,15 @@ evaluate(target, data="coding-agent", evaluators=[tests_pass],
 
 문서: [평가 시작하기](https://docs.langchain.com/langsmith/evaluation-quickstart) · [평가 개념](https://docs.langchain.com/langsmith/evaluation-concepts) · [코드 평가자](https://docs.langchain.com/langsmith/code-evaluator-sdk) · [복잡한 에이전트 평가](https://docs.langchain.com/langsmith/evaluate-complex-agent)
 
-### 예측해 보기
+### ③ 비교하기
 
-작업 폴더에 있는 `test_todo.py`로 채점하면 무엇이 문제일까요?
+1. 작업 폴더에 있는 `test_todo.py`로 채점하면 무엇이 문제일까요?
+2. 내 30줄짜리 실행기로 충분한 때는 언제이고, LangSmith가 필요해지는 때는 언제일까요?
 
 <details><summary>확인</summary>
 
-에이전트가 테스트를 고치거나 지워도 통과합니다. 에이전트가 끝난 **뒤에** 원본 테스트와 숨긴 테스트를 덮어쓰고 채점하세요. 실제 서비스에서도 "에이전트가 바꿀 수 있는 것으로 에이전트를 평가하지 않는다"는 원칙이 그대로 적용됩니다.
+1. 에이전트가 테스트를 고치거나 지워도 통과합니다. 에이전트가 끝난 **뒤에** 원본 테스트와 숨긴 테스트를 덮어쓰고 채점하세요. **에이전트가 바꿀 수 있는 것으로 에이전트를 평가하지 않는다**는 원칙은 실제 서비스에서도 같습니다.
+2. 점수만 보면 직접 만든 것으로 충분합니다. 틀린 과제의 추적을 바로 열어 보고, 지난 실험과 비교하고, 팀과 공유해야 할 때 LangSmith의 값어치가 생깁니다.
 
 </details>
 
@@ -612,7 +729,7 @@ evaluate(target, data="coding-agent", evaluators=[tests_pass],
 
 - [ ] 세 버전의 결과표가 있다
 - [ ] 예상과 다른 결과를 하나 골라 추적을 열어 원인을 찾았다
-- [ ] `decisions.md`를 아래 표로 정리했다
+- [ ] `decisions.md`를 [마무리](#마무리-나만의-선택-기준)의 표로 정리했다
 
 ---
 
@@ -628,7 +745,7 @@ evaluate(target, data="coding-agent", evaluators=[tests_pass],
 | **SWE-bench Pro** | 더 크고 어려운 이슈. 숨긴 테스트로 채점 | OpenAI가 7월에 과제의 약 30%가 불량이라며 [추천을 철회](https://openai.com/index/separating-signal-from-noise-coding-evaluations/). 9월에 불량 과제를 빼고 고친 [**V2**(642개)](https://github.com/scaleapi/SWE-bench_Pro-os/blob/main/v2/README.md)가 나옴 |
 | Terminal-Bench | 터미널에서 하는 다양한 작업 | [4.1](https://www.tbench.ai/)까지 나옴. 코드 수정 외의 능력까지 봄 |
 
-여기서는 **SWE-bench Pro V2**를 씁니다. 실행은 [Harbor](https://docs.harborframework.com/agents/pre-integrated-agents)가 맡습니다. 과제마다 컨테이너를 띄우고, 에이전트를 설치해 실행하고, 채점합니다. Claude Code와 Codex가 내장돼 있고, **`langgraph.json`이 있는 LangGraph 프로젝트도 그대로 실행**할 수 있습니다. 세 라이브러리 모두 LangGraph 그래프를 돌려주므로 5, 7, 8단계를 전부 넣을 수 있습니다.
+여기서는 **SWE-bench Pro V2**를 씁니다. 실행은 [Harbor](https://docs.harborframework.com/agents/pre-integrated-agents)가 맡습니다. 과제마다 컨테이너를 띄우고, 에이전트를 설치해 실행하고, 채점합니다. Claude Code와 Codex가 내장돼 있고, **`langgraph.json`이 있는 LangGraph 프로젝트도 그대로 실행**할 수 있습니다. 세 라이브러리 모두 LangGraph 그래프를 돌려주므로 5, 7, 8단계를 전부 넣을 수 있습니다. `invoke`만 있으면 되기 때문에 **직접 만든 `mini` 에이전트도 출전**할 수 있습니다.
 
 > 642개를 다 돌리지 않습니다. 과제 하나에도 저장소 탐색과 테스트 실행이 여러 번 필요해 비용이 큽니다. 목표는 순위표 점수가 아니라 **같은 조건에서 비교하고 차이의 원인을 찾는 것**입니다.
 
@@ -638,7 +755,7 @@ evaluate(target, data="coding-agent", evaluators=[tests_pass],
 
 1. 9단계의 버그 수정 과제를 Harbor 과제로 만들기
 2. `oracle`(정답 적용)은 1점, `nop`(아무것도 안 함)은 0점인지 **먼저** 확인하기
-3. `bench/langgraph.json`에 5, 7, 8단계 그래프를 등록하고 이 과제를 통과시키기
+3. `bench/langgraph.json`에 5, 7, 8단계 그래프를 등록하고 이 과제를 통과시키기. `mini`도 넣어 보기
 
 **B. 실제 과제로 겨루기**
 
@@ -702,6 +819,7 @@ harbor run -p bench/tasks -a nop
 {
   "dependencies": ["./requirements.txt"],
   "graphs": {
+    "mini": "./graphs.py:make_mini",
     "s5": "./graphs.py:make_s5",
     "s7": "./graphs.py:make_s7",
     "s8": "./graphs.py:make_s8"
